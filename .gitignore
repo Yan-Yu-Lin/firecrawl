@@ -45,3 +45,13 @@ gke-key.json
 CLAUDE.local.md
 
 *.egg-info/
+
+# Large investigation artifacts
+/investigation-codex/artifacts/
+
+# Personal workspaces (don't overwrite on git pull)
+/firecrawl-workspace/
+/codex-workspace/
+/investigation-codex/
+/searxng/
+/API_KEYS_TO_ROTATE.md
