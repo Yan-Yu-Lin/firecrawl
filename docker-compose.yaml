@@ -92,17 +92,19 @@ services:
       PORT: ${INTERNAL_PORT:-3002}
       EXTRACT_WORKER_PORT: ${EXTRACT_WORKER_PORT:-3004}
       WORKER_PORT: ${WORKER_PORT:-3005}
-      NUQ_RABBITMQ_URL: amqp://rabbitmq:5672
+      # OPTIMIZATION: RabbitMQ disabled to reduce idle CPU/memory overhead.
+      # The /extract API won't work without RabbitMQ, but scrape/crawl/map/search all work fine.
+      # To re-enable: uncomment NUQ_RABBITMQ_URL and the rabbitmq service below.
+      # NUQ_RABBITMQ_URL: amqp://rabbitmq:5672
       ENV: local
     depends_on:
       redis:
         condition: service_started
       playwright-service:
         condition: service_started
-      rabbitmq:
-        condition: service_healthy
+      # rabbitmq not needed - extract-worker skipped when NUQ_RABBITMQ_URL is unset
     ports:
-      - "${PORT:-3002}:${INTERNAL_PORT:-3002}"
+      - "127.0.0.1:${PORT:-3002}:${INTERNAL_PORT:-3002}"
     command: node dist/src/harness.js --start-docker
     # Resource limits for Docker Compose (not Swarm)
     # Increase if you have more CPU cores/RAM available
@@ -127,23 +129,26 @@ services:
         max-file: "2"
         compress: "true"
     
-  rabbitmq:
-    image: rabbitmq:3-management
-    networks:
-      - backend
-    command: rabbitmq-server
-    healthcheck:
-      test: ["CMD", "rabbitmq-diagnostics", "-q", "check_running"]
-      interval: 5s
-      timeout: 5s
-      retries: 3
-      start_period: 5s
-    logging:
-      driver: "json-file"
-      options:
-        max-size: "5m"
-        max-file: "2"
-        compress: "true"
+  # OPTIMIZATION: RabbitMQ disabled entirely to eliminate idle CPU/memory overhead.
+  # Only needed for /extract API (LLM-powered data extraction).
+  # To re-enable: uncomment this service AND NUQ_RABBITMQ_URL in api environment.
+  # rabbitmq:
+  #   image: rabbitmq:3-alpine
+  #   networks:
+  #     - backend
+  #   command: rabbitmq-server
+  #   healthcheck:
+  #     test: ["CMD", "rabbitmq-diagnostics", "-q", "check_running"]
+  #     interval: 5s
+  #     timeout: 5s
+  #     retries: 3
+  #     start_period: 5s
+  #   logging:
+  #     driver: "json-file"
+  #     options:
+  #       max-size: "5m"
+  #       max-file: "2"
+  #       compress: "true"
   
   nuq-postgres:
     build: apps/nuq-postgres
