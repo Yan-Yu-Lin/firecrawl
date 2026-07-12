@@ -331,7 +331,11 @@ export async function searchController(
         url: r.url,
         title: r.title,
         description: r.description,
-      })) as Document[];
+        // Include engine metadata from SearXNG
+        engine: (r as any).engine,
+        engines: (r as any).engines,
+        score: (r as any).score,
+      })) as unknown as Document[];
       credits_billed = Math.ceil(responseData.data.length / 10) * 2;
     } else {
       logger.info("Scraping search results");

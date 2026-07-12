@@ -51,6 +51,10 @@ export async function searxng_search(
         url: a.url,
         title: a.title,
         description: a.content,
+        // Include engine metadata from SearXNG
+        engine: a.engine,
+        engines: a.engines,
+        score: a.score,
       }));
     } else {
       return [];

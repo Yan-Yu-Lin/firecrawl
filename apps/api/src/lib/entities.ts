@@ -146,6 +146,10 @@ export interface WebSearchResult {
   description: string;
   position?: number;
   category?: string;
+  // Engine metadata (from SearXNG)
+  engine?: string;           // Primary engine that found this result
+  engines?: string[];        // All engines that found this result
+  score?: number;            // SearXNG ranking score
   // Scraped content fields
   markdown?: string;
   html?: string;
@@ -161,6 +165,8 @@ export interface SearchV2Response {
   web?: WebSearchResult[];
   images?: ImageSearchResult[];
   news?: NewsSearchResult[];
+  // Engine status metadata (from SearXNG)
+  unresponsiveEngines?: Array<[string, string]>;  // [[engine, reason], ...]
 }
 
 export interface ScrapeActionContent {

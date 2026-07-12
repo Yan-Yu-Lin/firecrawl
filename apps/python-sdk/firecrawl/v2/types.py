@@ -601,6 +601,10 @@ class SearchResultWeb(BaseModel):
     title: Optional[str] = None
     description: Optional[str] = None
     category: Optional[str] = None
+    # Engine metadata (from SearXNG)
+    engine: Optional[str] = None           # Primary engine that found this result
+    engines: Optional[List[str]] = None    # All engines that found this result
+    score: Optional[float] = None          # SearXNG ranking score
 
 
 class SearchResultNews(BaseModel):
@@ -1029,6 +1033,8 @@ class SearchData(BaseModel):
     web: Optional[List[Union[SearchResultWeb, Document]]] = None
     news: Optional[List[Union[SearchResultNews, Document]]] = None
     images: Optional[List[Union[SearchResultImages, Document]]] = None
+    # Engine status metadata (from SearXNG)
+    unresponsive_engines: Optional[List[List[str]]] = None  # [[engine, reason], ...]
 
 
 class SearchResponse(BaseResponse[SearchData]):

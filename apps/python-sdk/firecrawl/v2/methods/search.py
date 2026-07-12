@@ -43,6 +43,9 @@ def search(
             out.news = _transform_array(data["news"], SearchResultNews)
         if "images" in data:
             out.images = _transform_array(data["images"], SearchResultImages)
+        # Capture engine status metadata (API uses camelCase)
+        if "unresponsiveEngines" in data:
+            out.unresponsive_engines = data["unresponsiveEngines"]
         return out
     except Exception as err:
         # If the error is an HTTP error from requests, handle it
