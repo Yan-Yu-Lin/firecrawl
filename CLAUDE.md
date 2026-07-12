@@ -2,6 +2,77 @@ Firecrawl is a web scraper API. The directory you have access to is a monorepo:
  - `apps/api` has the actual API and worker code
  - `apps/js-sdk`, `apps/python-sdk`, and `apps/rust-sdk` are various SDKs
 
+## Architecture: Firecrawl + fcrawl
+
+```
+┌─────────────────────────────────────────────────────────────┐
+│  fcrawl CLI (client)                                        │
+│  firecrawl-workspace/scripts/fcrawl/                        │
+│  - User-facing command-line tool                            │
+│  - Wraps firecrawl-py SDK                                   │
+│  - Runs anywhere via `uv tool install`                      │
+└─────────────────────┬───────────────────────────────────────┘
+                      │ HTTP requests to localhost:3002
+                      ▼
+┌─────────────────────────────────────────────────────────────┐
+│  Firecrawl API (server)                                     │
+│  apps/api/ - runs via Docker                                │
+│  - Receives scrape/crawl/map/search/extract requests        │
+│  - Orchestrates workers, Playwright, Redis, PostgreSQL      │
+│  - Returns markdown/HTML/links/structured data              │
+└─────────────────────────────────────────────────────────────┘
+```
+
+**Firecrawl** = The self-hosted API server (this repo, run with `docker compose up`)
+**fcrawl** = Personal CLI client that talks to Firecrawl API
+
+## Personal Workspace (gitignored)
+
+The `firecrawl-workspace/` directory contains personal tools and is excluded from upstream git operations.
+
+### fcrawl CLI Tool
+
+Location: `firecrawl-workspace/scripts/fcrawl/` (separate git repo)
+
+A Python CLI built with Click + Rich that wraps the firecrawl-py SDK.
+
+```bash
+# Commands
+fcrawl scrape <url>              # Get page as markdown
+fcrawl search <query>            # Web search via SearXNG
+fcrawl map <url>                 # Discover all URLs on site
+fcrawl crawl <url> --limit 10    # Crawl multiple pages
+fcrawl extract <url> --prompt    # AI-powered extraction
+```
+
+Default config points to `http://localhost:3002` (self-hosted Firecrawl).
+
+See `firecrawl-workspace/scripts/fcrawl/CLAUDE.md` for full CLI documentation.
+
+### Docker Customizations
+
+`docker-compose.override.yaml` contains local security settings:
+- Redis password authentication
+- PostgreSQL strong credentials
+- SearXNG self-hosted search (port 8888)
+
+### RabbitMQ Disabled (Performance Optimization)
+
+RabbitMQ has been disabled to reduce idle CPU and memory usage. The default `rabbitmq:3-management` image caused ~50% CPU spikes every 5 seconds due to stats collection, even when idle.
+
+**Changes made:**
+- `docker-compose.yaml`: Commented out `NUQ_RABBITMQ_URL` env var and `rabbitmq` service
+- `apps/api/src/harness.ts`: Made extract-worker conditional (only starts if `NUQ_RABBITMQ_URL` is set)
+
+**What still works:** `/scrape`, `/crawl`, `/map`, `/search` - these use PostgreSQL fallback for job queuing
+
+**What doesn't work:** `/extract` API (LLM-powered data extraction) - requires RabbitMQ
+
+**To re-enable RabbitMQ:**
+1. Uncomment `NUQ_RABBITMQ_URL: amqp://rabbitmq:5672` in api environment
+2. Uncomment the `rabbitmq` service block
+3. Run `docker compose up -d`
+
 When making changes to the API, here are the general steps you should take:
 1. Write some end-to-end tests that assert your win conditions, if they don't already exist
   - 1 happy path (more is encouraged if there are multiple happy paths with significantly different code paths taken)

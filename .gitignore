@@ -45,11 +45,24 @@ gke-key.json
 CLAUDE.local.md
 
 *.egg-info/
+
 # local SDK venv
 apps/python-sdk/.venv/
 
 /apps/api/running-docs/
 
-
 /apps/go-html-to-md-service/.gomodcache/
 target/
+
+# Large investigation artifacts
+/investigation-codex/artifacts/
+
+# Personal workspaces (don't overwrite on git pull)
+/firecrawl-workspace/
+/codex-workspace/
+/investigation-codex/
+/searxng/
+/API_KEYS_TO_ROTATE.md
+
+# Local Docker overrides
+docker-compose.override.yaml
