@@ -1,0 +1,274 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Firecrawl Web Interface</title>
+    <style>
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+            max-width: 1200px;
+            margin: 0 auto;
+            padding: 20px;
+            background: #f5f5f5;
+        }
+        .container {
+            background: white;
+            border-radius: 8px;
+            padding: 30px;
+            box-shadow: 0 2px 10px rgba(0,0,0,0.1);
+        }
+        h1 {
+            color: #333;
+            border-bottom: 2px solid #ff6b35;
+            padding-bottom: 10px;
+        }
+        .input-group {
+            display: flex;
+            gap: 10px;
+            margin-bottom: 20px;
+        }
+        input[type="text"] {
+            flex: 1;
+            padding: 12px;
+            border: 2px solid #ddd;
+            border-radius: 6px;
+            font-size: 16px;
+        }
+        button {
+            padding: 12px 30px;
+            background: #ff6b35;
+            color: white;
+            border: none;
+            border-radius: 6px;
+            font-size: 16px;
+            cursor: pointer;
+            transition: background 0.3s;
+        }
+        button:hover {
+            background: #e55a2b;
+        }
+        button:disabled {
+            background: #ccc;
+            cursor: not-allowed;
+        }
+        .tabs {
+            display: flex;
+            gap: 10px;
+            margin-bottom: 20px;
+            border-bottom: 1px solid #ddd;
+        }
+        .tab {
+            padding: 10px 20px;
+            background: none;
+            border: none;
+            color: #666;
+            cursor: pointer;
+            border-bottom: 2px solid transparent;
+        }
+        .tab.active {
+            color: #ff6b35;
+            border-bottom-color: #ff6b35;
+        }
+        .result {
+            background: #f8f8f8;
+            border: 1px solid #ddd;
+            border-radius: 6px;
+            padding: 20px;
+            max-height: 500px;
+            overflow-y: auto;
+        }
+        .result pre {
+            white-space: pre-wrap;
+            word-wrap: break-word;
+            margin: 0;
+        }
+        .loading {
+            text-align: center;
+            color: #666;
+            padding: 20px;
+        }
+        .error {
+            background: #fee;
+            border: 1px solid #fcc;
+            color: #c00;
+            padding: 15px;
+            border-radius: 6px;
+            margin-bottom: 20px;
+        }
+        .metadata {
+            background: #e8f4ff;
+            border: 1px solid #b8deff;
+            padding: 15px;
+            border-radius: 6px;
+            margin-bottom: 20px;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>🔥 Firecrawl Web Interface</h1>
+
+        <div class="input-group">
+            <input
+                type="text"
+                id="urlInput"
+                placeholder="Enter URL to scrape (e.g., https://example.com)"
+                value="https://example.com"
+            >
+            <button onclick="performAction()">Execute</button>
+        </div>
+
+        <div class="tabs">
+            <button class="tab active" onclick="setAction('scrape')">Scrape</button>
+            <button class="tab" onclick="setAction('map')">Map</button>
+            <button class="tab" onclick="setAction('search')">Search</button>
+        </div>
+
+        <div id="loading" class="loading" style="display: none;">
+            ⏳ Processing...
+        </div>
+
+        <div id="error" class="error" style="display: none;"></div>
+
+        <div id="metadata" class="metadata" style="display: none;">
+            <h3>Metadata</h3>
+            <pre id="metadataContent"></pre>
+        </div>
+
+        <div class="result">
+            <pre id="result">Results will appear here...</pre>
+        </div>
+    </div>
+
+    <script>
+        const API_URL = 'http://localhost:3002';
+        let currentAction = 'scrape';
+
+        function setAction(action) {
+            currentAction = action;
+            document.querySelectorAll('.tab').forEach(tab => {
+                tab.classList.remove('active');
+            });
+            event.target.classList.add('active');
+
+            // Update placeholder based on action
+            const input = document.getElementById('urlInput');
+            if (action === 'search') {
+                input.placeholder = 'Enter search query (e.g., "web scraping tools")';
+            } else {
+                input.placeholder = 'Enter URL to ' + action + ' (e.g., https://example.com)';
+            }
+        }
+
+        async function performAction() {
+            const input = document.getElementById('urlInput').value;
+            if (!input) {
+                showError('Please enter a URL or search query');
+                return;
+            }
+
+            showLoading(true);
+            hideError();
+            hideMetadata();
+
+            try {
+                let response;
+
+                switch(currentAction) {
+                    case 'scrape':
+                        response = await fetch(`${API_URL}/v1/scrape`, {
+                            method: 'POST',
+                            headers: { 'Content-Type': 'application/json' },
+                            body: JSON.stringify({
+                                url: input,
+                                formats: ['markdown']
+                            })
+                        });
+                        break;
+
+                    case 'map':
+                        response = await fetch(`${API_URL}/v1/map`, {
+                            method: 'POST',
+                            headers: { 'Content-Type': 'application/json' },
+                            body: JSON.stringify({ url: input })
+                        });
+                        break;
+
+                    case 'search':
+                        response = await fetch(`${API_URL}/v1/search`, {
+                            method: 'POST',
+                            headers: { 'Content-Type': 'application/json' },
+                            body: JSON.stringify({
+                                query: input,
+                                limit: 5
+                            })
+                        });
+                        break;
+                }
+
+                const data = await response.json();
+
+                if (data.success) {
+                    displayResult(data);
+                } else {
+                    showError(data.error || 'An error occurred');
+                }
+            } catch (error) {
+                showError(`Error: ${error.message}`);
+            } finally {
+                showLoading(false);
+            }
+        }
+
+        function displayResult(data) {
+            const resultEl = document.getElementById('result');
+
+            if (currentAction === 'scrape' && data.data) {
+                resultEl.textContent = data.data.markdown || 'No content found';
+                if (data.data.metadata) {
+                    showMetadata(data.data.metadata);
+                }
+            } else if (currentAction === 'map' && data.data) {
+                const links = data.data.slice(0, 50); // Show first 50 links
+                resultEl.textContent = `Found ${data.data.length} URLs:\n\n` +
+                    links.map(link => `• ${link}`).join('\n');
+            } else if (currentAction === 'search' && data.data) {
+                resultEl.textContent = JSON.stringify(data.data, null, 2);
+            } else {
+                resultEl.textContent = JSON.stringify(data, null, 2);
+            }
+        }
+
+        function showMetadata(metadata) {
+            document.getElementById('metadata').style.display = 'block';
+            document.getElementById('metadataContent').textContent =
+                JSON.stringify(metadata, null, 2);
+        }
+
+        function hideMetadata() {
+            document.getElementById('metadata').style.display = 'none';
+        }
+
+        function showLoading(show) {
+            document.getElementById('loading').style.display = show ? 'block' : 'none';
+            document.querySelector('button').disabled = show;
+        }
+
+        function showError(message) {
+            const errorEl = document.getElementById('error');
+            errorEl.textContent = message;
+            errorEl.style.display = 'block';
+        }
+
+        function hideError() {
+            document.getElementById('error').style.display = 'none';
+        }
+
+        // Allow Enter key to trigger action
+        document.getElementById('urlInput').addEventListener('keypress', (e) => {
+            if (e.key === 'Enter') performAction();
+        });
+    </script>
+</body>
+</html>

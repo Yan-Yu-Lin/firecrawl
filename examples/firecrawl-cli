@@ -1,0 +1,4 @@
+#!/bin/bash
+# Firecrawl CLI wrapper
+export FIRECRAWL_API_KEY=${FIRECRAWL_API_KEY:-"dummy-key"}
+uv run python simple-cli.py "$@"
